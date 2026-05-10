@@ -1,0 +1,440 @@
+import React, { useRef, useState } from "react";
+import {
+  View,
+  StyleSheet,
+  ActivityIndicator,
+  Text,
+  Animated,
+  Easing,
+  TouchableOpacity,
+  Platform,
+} from "react-native";
+import { WebView } from "react-native-webview";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+const PORTAL_URL = "https://depth-portal-1.preview.emergentagent.com/";
+
+// Inject styles & behaviour to make the site feel native:
+// - Hide the floating "Made with Emergent" badge
+// - Disable text selection / pull-to-refresh / overscroll
+// - Lock viewport so motion graphics fill the device
+const INJECTED_JS = `
+(function() {
+  try {
+    var meta = document.querySelector('meta[name="viewport"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'viewport';
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute(
+      'content',
+      'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+    );
+
+    var style = document.createElement('style');
+    style.innerHTML = \`
+      html, body, #root {
+        background: #000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow-x: hidden !important;
+        -webkit-tap-highlight-color: transparent !important;
+        -webkit-touch-callout: none !important;
+        -webkit-user-select: none !important;
+        user-select: none !important;
+        overscroll-behavior: none !important;
+      }
+      #emergent-badge { display: none !important; }
+      ::-webkit-scrollbar { display: none !important; width: 0 !important; }
+      * { -webkit-tap-highlight-color: transparent !important; }
+    \`;
+    document.head.appendChild(style);
+
+    // Notify RN that page is fully ready
+    window.ReactNativeWebView &&
+      window.ReactNativeWebView.postMessage('READY');
+  } catch (e) {
+    window.ReactNativeWebView &&
+      window.ReactNativeWebView.postMessage('ERR:' + e.message);
+  }
+  true;
+})();
+`;
+
+export default function Index() {
+  const webRef = useRef<WebView>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const pulse = useRef(new Animated.Value(0)).current;
+  const spin = useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    // Safety fallback: hide loader after 6s even if onLoadEnd doesn't fire
+    const timeout = setTimeout(() => setLoading(false), 6000);
+    return () => clearTimeout(timeout);
+  }, []);
+
+  React.useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 1100,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: 1100,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+
+    Animated.loop(
+      Animated.timing(spin, {
+        toValue: 1,
+        duration: 2400,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    ).start();
+  }, [pulse, spin]);
+
+  const ringScale = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.85, 1.15],
+  });
+  const ringOpacity = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.85, 0.35],
+  });
+  const rotate = spin.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["0deg", "360deg"],
+  });
+
+  const handleRetry = () => {
+    setError(null);
+    setLoading(true);
+    webRef.current?.reload();
+  };
+
+  return (
+    <View style={styles.root} testID="depth-portal-root">
+      <SafeAreaView style={styles.safe} edges={["top", "bottom", "left", "right"]}>
+        {Platform.OS === "web"
+          ? React.createElement("iframe", {
+              "data-testid": "portal-webview",
+              src: PORTAL_URL,
+              onLoad: () => setLoading(false),
+              style: {
+                flex: 1,
+                width: "100%",
+                height: "100%",
+                border: "none",
+                backgroundColor: "#000",
+                display: "block",
+              },
+              allow:
+                "accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture",
+            })
+          : (
+          <WebView
+            ref={webRef}
+            testID="portal-webview"
+            source={{ uri: PORTAL_URL }}
+            style={styles.web}
+            containerStyle={styles.web}
+            javaScriptEnabled
+            domStorageEnabled
+            originWhitelist={["*"]}
+            allowsInlineMediaPlayback
+            mediaPlaybackRequiresUserAction={false}
+            startInLoadingState={false}
+            injectedJavaScript={INJECTED_JS}
+            onLoadEnd={() => setLoading(false)}
+            onError={(e) =>
+              setError(e.nativeEvent.description || "Failed to load portal")
+            }
+            onHttpError={(e) => {
+              if (e.nativeEvent.statusCode >= 500) {
+                setError(
+                  "Portal unavailable (" + e.nativeEvent.statusCode + ")"
+                );
+              }
+            }}
+            decelerationRate="normal"
+            bounces={false}
+            overScrollMode="never"
+            androidLayerType={
+              Platform.OS === "android" ? "hardware" : undefined
+            }
+            setSupportMultipleWindows={false}
+            scalesPageToFit={false}
+            textZoom={100}
+            mixedContentMode="always"
+          />
+        )}
+
+        {loading && !error && (
+          <View style={styles.overlay} pointerEvents="none" testID="portal-loader">
+            {/* Background grid lines */}
+            <View style={styles.grid} pointerEvents="none">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <View
+                  key={"h" + i}
+                  style={[styles.gridLine, { top: `${(i + 1) * 11}%` }]}
+                />
+              ))}
+              {Array.from({ length: 6 }).map((_, i) => (
+                <View
+                  key={"v" + i}
+                  style={[
+                    styles.gridLineV,
+                    { left: `${(i + 1) * 14}%` },
+                  ]}
+                />
+              ))}
+            </View>
+
+            {/* Pulsing rings */}
+            <Animated.View
+              style={[
+                styles.ring,
+                styles.ringOuter,
+                { transform: [{ scale: ringScale }, { rotate }], opacity: ringOpacity },
+              ]}
+            />
+            <Animated.View
+              style={[
+                styles.ring,
+                styles.ringMid,
+                { transform: [{ scale: ringScale }] },
+              ]}
+            />
+            <View style={styles.coreDot} />
+
+            {/* Texts */}
+            <View style={styles.labelTop} testID="portal-loader-protocol">
+              <View style={styles.dot} />
+              <Text style={styles.protocolText}>SYNC.PROTOCOL</Text>
+            </View>
+            <Text style={styles.brand}>SIGNAL/NET</Text>
+
+            <View style={styles.bottomLabelWrap}>
+              <Text style={styles.tagline}>
+                {"\u2022 DISCOVERY ENGINE — V0.7"}
+              </Text>
+              <View style={styles.barWrap}>
+                <Animated.View
+                  style={[
+                    styles.bar,
+                    {
+                      transform: [
+                        {
+                          translateX: pulse.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: [-120, 120],
+                          }),
+                        },
+                      ],
+                    },
+                  ]}
+                />
+              </View>
+              <Text style={styles.connecting}>connecting to signal…</Text>
+            </View>
+          </View>
+        )}
+
+        {error && (
+          <View style={styles.errorOverlay} testID="portal-error">
+            <Text style={styles.errorTitle}>SIGNAL LOST</Text>
+            <Text style={styles.errorMsg}>{error}</Text>
+            <TouchableOpacity
+              style={styles.retryBtn}
+              onPress={handleRetry}
+              testID="portal-retry-btn"
+              activeOpacity={0.8}
+            >
+              <Text style={styles.retryText}>RECONNECT</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const CYAN = "#00E5FF";
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: "#000",
+  },
+  safe: {
+    flex: 1,
+    backgroundColor: "#000",
+  },
+  web: {
+    flex: 1,
+    backgroundColor: "#000",
+  },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "#000",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  grid: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 0.18,
+  },
+  gridLine: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: "rgba(0, 229, 255, 0.25)",
+  },
+  gridLineV: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: 1,
+    backgroundColor: "rgba(124, 58, 237, 0.25)",
+  },
+  ring: {
+    position: "absolute",
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  ringOuter: {
+    width: 240,
+    height: 240,
+    borderColor: CYAN,
+    borderStyle: "dashed",
+  },
+  ringMid: {
+    width: 140,
+    height: 140,
+    borderColor: "rgba(0, 229, 255, 0.55)",
+  },
+  coreDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: CYAN,
+    shadowColor: CYAN,
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 12,
+  },
+  labelTop: {
+    position: "absolute",
+    top: 24,
+    left: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: CYAN,
+    marginRight: 8,
+  },
+  protocolText: {
+    color: CYAN,
+    fontSize: 10,
+    letterSpacing: 3,
+    fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
+  },
+  brand: {
+    position: "absolute",
+    top: 44,
+    left: 20,
+    color: "#ffffff",
+    fontSize: 16,
+    letterSpacing: 4,
+    fontWeight: "800",
+    fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
+  },
+  bottomLabelWrap: {
+    position: "absolute",
+    bottom: 60,
+    alignItems: "center",
+    width: "100%",
+  },
+  tagline: {
+    color: "rgba(0, 229, 255, 0.8)",
+    fontSize: 11,
+    letterSpacing: 3,
+    fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
+    marginBottom: 14,
+  },
+  barWrap: {
+    width: 180,
+    height: 2,
+    backgroundColor: "rgba(0, 229, 255, 0.15)",
+    overflow: "hidden",
+    borderRadius: 1,
+  },
+  bar: {
+    width: 80,
+    height: 2,
+    backgroundColor: CYAN,
+    shadowColor: CYAN,
+    shadowOpacity: 0.9,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 0 },
+  },
+  connecting: {
+    marginTop: 14,
+    color: "rgba(255,255,255,0.55)",
+    fontSize: 11,
+    letterSpacing: 2,
+    fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
+  },
+  errorOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "#000",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+  errorTitle: {
+    color: CYAN,
+    fontSize: 18,
+    letterSpacing: 4,
+    fontWeight: "800",
+    marginBottom: 12,
+    fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
+  },
+  errorMsg: {
+    color: "rgba(255,255,255,0.7)",
+    fontSize: 13,
+    textAlign: "center",
+    marginBottom: 28,
+    fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
+  },
+  retryBtn: {
+    paddingHorizontal: 28,
+    paddingVertical: 14,
+    backgroundColor: CYAN,
+    borderRadius: 999,
+  },
+  retryText: {
+    color: "#000",
+    fontWeight: "800",
+    letterSpacing: 3,
+    fontSize: 12,
+    fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
+  },
+});
