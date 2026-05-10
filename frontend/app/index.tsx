@@ -20,6 +20,32 @@ const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
 // - Hide the floating "Made with Emergent" badge
 // - Disable text selection / pull-to-refresh / overscroll
 // - Lock viewport so motion graphics fill the device
+// Set the viewport meta BEFORE content loads so the page renders at device width
+// and prevents the WebView from using its default 980px virtual viewport.
+const INJECTED_JS_BEFORE = `
+(function() {
+  try {
+    var meta = document.querySelector('meta[name="viewport"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'viewport';
+      (document.head || document.documentElement).appendChild(meta);
+    }
+    meta.setAttribute(
+      'content',
+      'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+    );
+  } catch (e) {}
+  true;
+})();
+`;
+
+// Inject styles & behaviour to make the site feel native:
+// - Hide the floating "Made with Emergent" badge
+// - Disable text selection / pull-to-refresh / overscroll
+// - Clamp oversized headings on narrow viewports so the portal's own
+//   absolute-positioned header (DEPTH / SIGNAL LOCK / XP) doesn't overlap
+//   the question heading.
 const INJECTED_JS = `
 (function() {
   try {
@@ -46,10 +72,48 @@ const INJECTED_JS = `
         -webkit-user-select: none !important;
         user-select: none !important;
         overscroll-behavior: none !important;
+        -webkit-text-size-adjust: 100% !important;
+        text-size-adjust: 100% !important;
       }
       #emergent-badge { display: none !important; }
       ::-webkit-scrollbar { display: none !important; width: 0 !important; }
       * { -webkit-tap-highlight-color: transparent !important; }
+
+      /* Mobile-only layout fixes for narrow viewports (under 480px) */
+      @media (max-width: 480px) {
+        /* Clamp the giant question/headline text */
+        h1, h2,
+        .text-7xl, .text-6xl, .text-5xl, .text-4xl {
+          font-size: 28px !important;
+          line-height: 1.15 !important;
+          letter-spacing: -0.5px !important;
+        }
+        .text-3xl { font-size: 22px !important; line-height: 1.2 !important; }
+        .text-2xl { font-size: 18px !important; line-height: 1.25 !important; }
+        .text-xl  { font-size: 16px !important; line-height: 1.3 !important; }
+        .text-lg  { font-size: 15px !important; line-height: 1.35 !important; }
+
+        /* Ensure the fixed top-right depth/XP header doesn't sit on top
+           of the heading — push the main content down. */
+        main, [class*="min-h-screen"] {
+          padding-top: 96px !important;
+        }
+        /* Make absolutely-positioned top header a bit smaller */
+        .fixed.top-6, .fixed.top-8 {
+          top: 12px !important;
+        }
+        .fixed.right-6, .fixed.right-8 {
+          right: 12px !important;
+        }
+        .fixed.left-6, .fixed.left-8 {
+          left: 12px !important;
+        }
+        /* Reduce heading container padding so big buttons fit */
+        section, .container, [class*="px-8"], [class*="px-6"] {
+          padding-left: 16px !important;
+          padding-right: 16px !important;
+        }
+      }
     \`;
     document.head.appendChild(style);
 
@@ -156,6 +220,7 @@ export default function Index() {
             allowsInlineMediaPlayback
             mediaPlaybackRequiresUserAction={false}
             startInLoadingState={false}
+            injectedJavaScriptBeforeContentLoaded={INJECTED_JS_BEFORE}
             injectedJavaScript={INJECTED_JS}
             onLoadEnd={() => setLoading(false)}
             onError={(e) =>
