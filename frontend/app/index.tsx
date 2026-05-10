@@ -8,11 +8,13 @@ import {
   Easing,
   TouchableOpacity,
   Platform,
+  Dimensions,
 } from "react-native";
 import { WebView } from "react-native-webview";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const PORTAL_URL = "https://depth-portal-1.preview.emergentagent.com/";
+const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
 
 // Inject styles & behaviour to make the site feel native:
 // - Hide the floating "Made with Emergent" badge
@@ -186,7 +188,7 @@ export default function Index() {
               {Array.from({ length: 8 }).map((_, i) => (
                 <View
                   key={"h" + i}
-                  style={[styles.gridLine, { top: `${(i + 1) * 11}%` }]}
+                  style={[styles.gridLine, { top: ((i + 1) * SCREEN_H) / 9 }]}
                 />
               ))}
               {Array.from({ length: 6 }).map((_, i) => (
@@ -194,7 +196,7 @@ export default function Index() {
                   key={"v" + i}
                   style={[
                     styles.gridLineV,
-                    { left: `${(i + 1) * 14}%` },
+                    { left: ((i + 1) * SCREEN_W) / 7 },
                   ]}
                 />
               ))}
@@ -352,8 +354,8 @@ const styles = StyleSheet.create({
   },
   protocolText: {
     color: CYAN,
-    fontSize: 10,
-    letterSpacing: 3,
+    fontSize: 12,
+    letterSpacing: 2,
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
   },
   brand: {
@@ -361,21 +363,22 @@ const styles = StyleSheet.create({
     top: 44,
     left: 20,
     color: "#ffffff",
-    fontSize: 16,
-    letterSpacing: 4,
+    fontSize: 20,
+    letterSpacing: 3,
     fontWeight: "800",
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
   },
   bottomLabelWrap: {
     position: "absolute",
     bottom: 60,
+    left: 0,
+    right: 0,
     alignItems: "center",
-    width: "100%",
   },
   tagline: {
     color: "rgba(0, 229, 255, 0.8)",
-    fontSize: 11,
-    letterSpacing: 3,
+    fontSize: 12,
+    letterSpacing: 2,
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
     marginBottom: 14,
   },
@@ -398,8 +401,8 @@ const styles = StyleSheet.create({
   connecting: {
     marginTop: 14,
     color: "rgba(255,255,255,0.55)",
-    fontSize: 11,
-    letterSpacing: 2,
+    fontSize: 12,
+    letterSpacing: 1.5,
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
   },
   errorOverlay: {
@@ -411,15 +414,15 @@ const styles = StyleSheet.create({
   },
   errorTitle: {
     color: CYAN,
-    fontSize: 18,
-    letterSpacing: 4,
+    fontSize: 22,
+    letterSpacing: 3,
     fontWeight: "800",
     marginBottom: 12,
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
   },
   errorMsg: {
     color: "rgba(255,255,255,0.7)",
-    fontSize: 13,
+    fontSize: 14,
     textAlign: "center",
     marginBottom: 28,
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
@@ -433,8 +436,8 @@ const styles = StyleSheet.create({
   retryText: {
     color: "#000",
     fontWeight: "800",
-    letterSpacing: 3,
-    fontSize: 12,
+    letterSpacing: 2,
+    fontSize: 14,
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
   },
 });
