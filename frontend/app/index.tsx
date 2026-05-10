@@ -219,12 +219,14 @@ export default function Index() {
             />
             <View style={styles.coreDot} />
 
-            {/* Texts */}
-            <View style={styles.labelTop} testID="portal-loader-protocol">
-              <View style={styles.dot} />
-              <Text style={styles.protocolText}>SYNC.PROTOCOL</Text>
+            {/* Texts - top brand cluster */}
+            <View style={styles.topCluster} testID="portal-loader-protocol">
+              <View style={styles.protocolRow}>
+                <View style={styles.dot} />
+                <Text style={styles.protocolText}>SYNC.PROTOCOL</Text>
+              </View>
+              <Text style={styles.brand}>SIGNAL/NET</Text>
             </View>
-            <Text style={styles.brand}>SIGNAL/NET</Text>
 
             <View style={styles.bottomLabelWrap}>
               <Text style={styles.tagline}>
@@ -337,20 +339,23 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 12,
   },
-  labelTop: {
+  topCluster: {
     position: "absolute",
     top: 24,
     left: 20,
+    right: 20,
+  },
+  protocolRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    marginBottom: 8,
   },
   dot: {
     width: 6,
     height: 6,
     borderRadius: 3,
     backgroundColor: CYAN,
-    marginRight: 8,
+    marginRight: 10,
   },
   protocolText: {
     color: CYAN,
@@ -359,9 +364,6 @@ const styles = StyleSheet.create({
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
   },
   brand: {
-    position: "absolute",
-    top: 44,
-    left: 20,
     color: "#ffffff",
     fontSize: 20,
     letterSpacing: 3,
@@ -370,7 +372,7 @@ const styles = StyleSheet.create({
   },
   bottomLabelWrap: {
     position: "absolute",
-    bottom: 60,
+    bottom: 80,
     left: 0,
     right: 0,
     alignItems: "center",
@@ -380,7 +382,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     letterSpacing: 2,
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
-    marginBottom: 14,
+    marginBottom: 18,
   },
   barWrap: {
     width: 180,
@@ -399,7 +401,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
   },
   connecting: {
-    marginTop: 14,
+    marginTop: 18,
     color: "rgba(255,255,255,0.55)",
     fontSize: 12,
     letterSpacing: 1.5,
