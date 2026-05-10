@@ -1,25 +1,38 @@
-# SIGNAL/NET — Mobile Portal
+# SIGNAL/NET — Mobile Native
 
-## Overview
-Native Expo mobile app that delivers a 1:1 experience of the SIGNAL/NET "Descend Into Your Signal" web portal (https://depth-portal-1.preview.emergentagent.com/), including its motion graphics, theme, colors, copy and full interactive functionality.
+A native Expo mobile experience inspired by `https://depth-portal-1.preview.emergentagent.com/`.
+Replicates the theme, motion graphics, copy and depth-flow as native React Native
+screens — no WebView, full mobile control over layout, scroll regions and animation.
 
-## Approach
-- Per user choice, the mobile app uses a **WebView wrapper** to render the live web experience exactly — this guarantees identical theme, vortex/tunnel animation, particle network background, typography and behaviour without re-implementing the canvas/WebGL motion graphics in React Native.
-- A native, themed loading screen (cyan accent on pure black, SIGNAL/NET branding, "DISCOVERY ENGINE — V0.7" footer with progress bar) is shown until the portal finishes loading.
-- A native error/retry screen is shown if the portal fails to load.
-
-## Implementation
-- `app/_layout.tsx` — Expo Router root layout, status bar light on black, fade transitions.
-- `app/index.tsx` — Single screen:
-  - On native (iOS / Android): `react-native-webview` with JS injected to hide the "Made with Emergent" badge, lock the viewport to device width, kill page-level scroll bouncing.
-  - On web preview: native `<iframe>` (created via `React.createElement`) since `react-native-webview` does not run in browsers.
-  - Themed overlay loader (animated rings, pulsing core dot, scanning progress bar).
-  - Error state with "RECONNECT" retry CTA.
-- Black status bar, full SafeArea coverage, no rubber-band scrolling.
+## Screens
+- `/` — Landing: animated vortex tunnel + particle network background, "descend
+  into your signal." hero, BEGIN DESCENT CTA.
+- `/descent` — 7-layer question flow with three input kinds:
+    - Layer 1, 7 → text (name, imprint word)
+    - Layer 2, 3, 5, 6 → single-choice (4 options per layer)
+    - Layer 4 → solo↔crowd slider 0-100
+  Compact top HUD (`SYNC.PROTOCOL` left, `DEPTH 0X / 07`, `STATUS`, `XP` right) +
+  progress dots row sits *above* a bordered question card. Options scroll inside
+  the card, the CTA stays pinned to the bottom of the screen.
+- `/signal` — Final reveal: glowing core, "welcome, <name>", computed archetype
+  from cluster scoring, affinity-cluster bars, imprint word, signal Hz / confidence /
+  nodes / edges stats, "RUN AGAIN" CTA.
 
 ## Tech
-- Expo SDK 54, expo-router 6, react-native-webview 13.15.0
-- No backend changes (uses the existing remote portal directly).
+- Expo SDK 54, expo-router 6, expo-haptics
+- react-native-reanimated for the vortex rings, particle pulse, screen transitions
+- Custom PanResponder slider (no external slider lib)
+- `react-native-safe-area-context` everywhere
+- In-memory store (`components/state.ts`) keeps answers + XP across screens
+
+## Theme
+- Background pure black, cyan `#00E5FF` primary, violet `#7C3AED / #A78BFA`
+  accent, monospace HUD/labels, sans-serif heavy hero text.
+- All text-sizes are absolute `sp` numbers (no percentage style props) for stable
+  Android rendering and Material-aligned scale.
 
 ## Test IDs
-- `depth-portal-root`, `portal-webview`, `portal-loader`, `portal-loader-protocol`, `portal-error`, `portal-retry-btn`.
+`landing-root`, `begin-descent-btn`, `descent-root`, `descent-back-btn`,
+`descent-next-btn`, `question-card`, `question-heading`, `question-sub`,
+`text-input`, `options-scroll`, `option-<id>`, `signal-root`, `signal-name`,
+`signal-archetype`, `signal-restart-btn`, `affinity-card`, `progress-dots`, `hud`.
