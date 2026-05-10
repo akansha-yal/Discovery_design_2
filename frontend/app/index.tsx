@@ -75,47 +75,80 @@ const INJECTED_JS = `
         -webkit-text-size-adjust: 100% !important;
         text-size-adjust: 100% !important;
       }
-      #emergent-badge { display: none !important; }
+      /* Hide the floating badge — match every variant */
+      #emergent-badge,
+      a[id="emergent-badge"],
+      a[href*="emergent.sh"],
+      a[href*="app.emergent"] {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
       ::-webkit-scrollbar { display: none !important; width: 0 !important; }
       * { -webkit-tap-highlight-color: transparent !important; }
 
-      /* Mobile-only layout fixes for narrow viewports (under 480px) */
-      @media (max-width: 480px) {
-        /* Clamp the giant question/headline text */
-        h1, h2,
-        .text-7xl, .text-6xl, .text-5xl, .text-4xl {
-          font-size: 28px !important;
-          line-height: 1.15 !important;
-          letter-spacing: -0.5px !important;
-        }
-        .text-3xl { font-size: 22px !important; line-height: 1.2 !important; }
-        .text-2xl { font-size: 18px !important; line-height: 1.25 !important; }
-        .text-xl  { font-size: 16px !important; line-height: 1.3 !important; }
-        .text-lg  { font-size: 15px !important; line-height: 1.35 !important; }
+      /* The whole WebView is a mobile viewport — apply mobile sizing always */
+      h1, h2, h3,
+      [class*="text-7xl"], [class*="text-6xl"],
+      [class*="text-5xl"], [class*="text-4xl"],
+      .font-display.font-black,
+      .font-display.font-bold {
+        font-size: 26px !important;
+        line-height: 1.15 !important;
+        letter-spacing: -0.5px !important;
+      }
+      [class*="text-3xl"] { font-size: 18px !important; line-height: 1.2 !important; }
+      [class*="text-2xl"] { font-size: 16px !important; line-height: 1.25 !important; }
+      [class*="text-xl"]  { font-size: 14px !important; line-height: 1.3 !important; }
+      [class*="text-lg"]  { font-size: 13px !important; line-height: 1.35 !important; }
+      [class*="text-base"]{ font-size: 13px !important; }
+      [class*="text-sm"]  { font-size: 12px !important; }
 
-        /* Ensure the fixed top-right depth/XP header doesn't sit on top
-           of the heading — push the main content down. */
-        main, [class*="min-h-screen"] {
-          padding-top: 96px !important;
-        }
-        /* Make absolutely-positioned top header a bit smaller */
-        .fixed.top-6, .fixed.top-8 {
-          top: 12px !important;
-        }
-        .fixed.right-6, .fixed.right-8 {
-          right: 12px !important;
-        }
-        .fixed.left-6, .fixed.left-8 {
-          left: 12px !important;
-        }
-        /* Reduce heading container padding so big buttons fit */
-        section, .container, [class*="px-8"], [class*="px-6"] {
-          padding-left: 16px !important;
-          padding-right: 16px !important;
-        }
+      /* ---- Top-right HUD: Depth / 0X / 07 / SIGNAL LOCK / XP ---- */
+      .fixed.top-6, .fixed.top-8 { top: 10px !important; }
+      .fixed.right-6, .fixed.right-8 { right: 10px !important; }
+      .fixed.left-6,  .fixed.left-8  { left: 10px !important; }
+
+      /* The big "01 / 07" page-number must stay compact on phones */
+      .fixed [class*="text-3xl"],
+      .fixed [class*="text-4xl"],
+      .fixed .font-display.font-black {
+        font-size: 18px !important;
+        line-height: 1 !important;
+        margin-top: 2px !important;
+        letter-spacing: 0 !important;
+      }
+
+      /* Push the main content below the fixed HUD */
+      main,
+      [class*="min-h-screen"] {
+        padding-top: 110px !important;
+        padding-bottom: 32px !important;
+      }
+      section, .container,
+      [class*="px-8"], [class*="px-6"], [class*="px-10"], [class*="px-12"] {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+      }
+
+      /* Option pill buttons readable */
+      button[class*="rounded-full"], a[class*="rounded-full"] {
+        font-size: 14px !important;
       }
     \`;
     document.head.appendChild(style);
+
+    // Re-apply spacing on SPA navigation (the portal swaps content without reload)
+    var observer = new MutationObserver(function() {
+      var main = document.querySelector('main, [class*="min-h-screen"]');
+      if (main && getComputedStyle(main).paddingTop !== '110px') {
+        main.style.paddingTop = '110px';
+      }
+    });
+    if (document.body) {
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
 
     // Notify RN that page is fully ready
     window.ReactNativeWebView &&
