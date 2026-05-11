@@ -238,7 +238,9 @@ export default function OtpScreen() {
                       testID={`otp-cell-${i}`}
                       caretHidden
                     />
-                    {!filled && <View style={styles.cellPlaceholder} />}
+                    {!filled && (
+                      <View style={styles.cellPlaceholder} pointerEvents="none" />
+                    )}
                   </View>
                 );
               })}
@@ -283,8 +285,18 @@ export default function OtpScreen() {
           <View style={[styles.ctaWrap, { paddingBottom: insets.bottom + 16 }]}>
             <TouchableOpacity
               activeOpacity={0.85}
-              onPress={() => verify(digits.join(""))}
-              disabled={digits.join("").length !== OTP_LENGTH || submitting}
+              onPress={() => {
+                const code = digits.join("");
+                if (code.length !== OTP_LENGTH || submitting) {
+                  if (Platform.OS !== "web")
+                    Haptics.notificationAsync(
+                      Haptics.NotificationFeedbackType.Warning
+                    );
+                  inputs.current[digits.findIndex((d) => !d)]?.focus();
+                  return;
+                }
+                verify(code);
+              }}
               style={[
                 styles.cta,
                 (digits.join("").length !== OTP_LENGTH || submitting) &&
@@ -417,8 +429,8 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     fontFamily: MONO,
     textAlign: "center",
-    width: "100%",
-    height: "100%",
+    alignSelf: "stretch",
+    flex: 1,
     padding: 0,
   },
   cellPlaceholder: {
@@ -477,7 +489,7 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: CYAN,
     marginTop: 2,
-    width: "100%",
+    alignSelf: "stretch",
   },
 
   ctaWrap: { alignItems: "center", paddingTop: 10 },

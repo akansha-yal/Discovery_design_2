@@ -57,7 +57,11 @@ export default function PhoneScreen() {
   };
 
   const onContinue = () => {
-    if (!valid) return;
+    if (!valid) {
+      if (Platform.OS !== "web")
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      return;
+    }
     Keyboard.dismiss();
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const digits = phone.replace(/\D/g, "");
@@ -162,7 +166,6 @@ export default function PhoneScreen() {
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={onContinue}
-              disabled={!valid}
               style={[styles.cta, !valid && styles.ctaDisabled]}
               testID="phone-continue-btn"
             >
