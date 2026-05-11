@@ -6,7 +6,13 @@ screens — no WebView, full mobile control over layout, scroll regions and anim
 
 ## Screens
 - `/` — Landing: animated vortex tunnel + particle network background, "descend
-  into your signal." hero, BEGIN DESCENT CTA.
+  into your signal." hero, BEGIN DESCENT CTA → goes to phone gate.
+- `/auth/phone` — Phone gate: country picker (bottom sheet with flag list),
+  dial-code chip + formatted phone input, SEND CODE.
+- `/auth/otp` — OTP verify: "Check your Message" with masked phone, 6-cell OTP
+  boxes (auto-advance, paste-distribute, backspace-back), Edit no., 00:30 →
+  Resend OTP, VERIFY CTA. **Mock OTP** — any 6 digits passes the gate (except
+  `111111` which triggers error/shake to demo the error state).
 - `/descent` — 7-layer question flow with three input kinds:
     - Layer 1, 7 → text (name, imprint word)
     - Layer 2, 3, 5, 6 → single-choice (4 options per layer)

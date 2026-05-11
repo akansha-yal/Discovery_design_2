@@ -57,7 +57,7 @@ export default function Landing() {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
-    router.push("/descent");
+    router.push("/auth/phone");
   };
 
   return (
